@@ -145,7 +145,7 @@ AUTH_PASSWORD_VALIDATORS = [
 # --- Django REST Framework Settings ---
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework.authentication.SessionAuthentication",
+        "users.authentication.CookieSessionAuthentication",
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
     # Default: require authentication for every API view

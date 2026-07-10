@@ -36,3 +36,25 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         return User.objects.create_user(**validated_data)
+
+
+class MeUpdateSerializer(serializers.ModelSerializer):
+    country = serializers.CharField(source="profile.country", max_length=2, required=False, allow_null=True)
+    phone_number = serializers.CharField(source="profile.phone_number", max_length=20, required=False, allow_null=True)
+    timezone = serializers.CharField(source="profile.timezone", max_length=64, required=False, allow_null=True)
+    avatar_url = serializers.URLField(source="profile.avatar_url", required=False, allow_null=True)
+
+    class Meta:
+        model = User
+        fields = ["date_of_birth", "primary_currency", "country", "phone_number", "timezone", "avatar_url"]
+
+    def update(self, instance, validated_data):
+        profile_data = validated_data.pop("profile", {})
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+        if profile_data:
+            for attr, value in profile_data.items():
+                setattr(instance.profile, attr, value)
+            instance.profile.save()
+        return instance
