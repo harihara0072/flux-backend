@@ -73,9 +73,10 @@ MIDDLEWARE = [
 
 # Configure React's development server origin
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
 ]
+CORS_ALLOW_CREDENTIALS = True
 
 ROOT_URLCONF = 'flux_core.urls'
 
@@ -143,15 +144,18 @@ AUTH_PASSWORD_VALIDATORS = [
 
 # --- Django REST Framework Settings ---
 REST_FRAMEWORK = {
-    # Default to JWT authentication across the board
-    'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework.authentication.SessionAuthentication",
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
     # Default: require authentication for every API view
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
     ),
 }
+
+SESSION_COOKIE_SAMESITE = "Lax"
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 # --- Simple JWT Settings ---
 SIMPLE_JWT = {

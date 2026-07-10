@@ -1,32 +1,38 @@
 # users/serializers.py
+from django.contrib.auth import get_user_model
 from rest_framework import serializers
-from django.contrib.auth.models import User  # Using Django's default User model for now
+
+User = get_user_model()
 
 
-class UserRegistrationSerializer(serializers.ModelSerializer):
-    # This field will ensure the user confirms their password
-    password2 = serializers.CharField(style={'input_type': 'password'}, write_only=True)
+class UserProfileSerializer(serializers.Serializer):
+    country = serializers.CharField(max_length=2, required=False, allow_null=True)
+    phone_number = serializers.CharField(max_length=20, required=False, allow_null=True)
+    timezone = serializers.CharField(max_length=64, required=False, allow_null=True)
+    avatar_url = serializers.URLField(required=False, allow_null=True)
+
+
+class UserSerializer(serializers.ModelSerializer):
+    id = serializers.CharField(read_only=True)
+    profile = UserProfileSerializer(read_only=True)
 
     class Meta:
         model = User
-        # Fields the user must provide for registration
-        fields = ['username', 'email', 'password', 'password2']
-        extra_kwargs = {
-            'password': {'write_only': True}
-        }
+        fields = [
+            "id", "email", "first_name", "last_name",
+            "date_of_birth", "primary_currency", "profile",
+        ]
 
-    # Custom validation logic
-    def validate(self, attrs):
-        if attrs['password'] != attrs['password2']:
-            raise serializers.ValidationError({"password": "Password fields didn't match."})
-        return attrs
 
-    # Method to create the user instance after validation
+class RegisterSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True, min_length=8)
+
+    class Meta:
+        model = User
+        fields = [
+            "email", "password", "first_name", "last_name",
+            "date_of_birth", "primary_currency",
+        ]
+
     def create(self, validated_data):
-        # We use create_user() to ensure the password is HASHED
-        user = User.objects.create_user(
-            username=validated_data['username'],
-            email=validated_data['email'],
-            password=validated_data['password']
-        )
-        return user
+        return User.objects.create_user(**validated_data)

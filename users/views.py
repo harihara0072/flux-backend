@@ -1,24 +1,32 @@
-from django.shortcuts import render
-
-# Create your views here.
 # users/views.py
+from django.contrib.auth import login
+from django.middleware.csrf import get_token
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework.permissions import AllowAny  # Allows unauthenticated access
-from .serializers import UserRegistrationSerializer
+
+from .serializers import RegisterSerializer, UserSerializer
 
 
-class UserRegistrationView(APIView):
-    # Registration must be accessible without a token
+@method_decorator(ensure_csrf_cookie, name="dispatch")
+class CsrfView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        get_token(request)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class RegisterView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
-        serializer = UserRegistrationSerializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            # Success response
-            return Response({"message": "User registered successfully"}, status=status.HTTP_201_CREATED)
-
-        # Validation error response
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        serializer = RegisterSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        user = serializer.save()
+        login(request, user)
+        return Response({"user": UserSerializer(user).data}, status=status.HTTP_200_OK)
