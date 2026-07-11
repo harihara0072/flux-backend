@@ -151,6 +151,11 @@ class PasswordResetConfirmView(APIView):
         if not default_token_generator.check_token(user, token):
             return Response({"detail": "Invalid or expired token"}, status=status.HTTP_400_BAD_REQUEST)
 
+        if not new_password or len(new_password) < 8:
+            return Response(
+                {"detail": "Password must be at least 8 characters"}, status=status.HTTP_400_BAD_REQUEST
+            )
+
         user.set_password(new_password)
         user.save(update_fields=["password"])
         return Response({}, status=status.HTTP_200_OK)

@@ -46,3 +46,33 @@ def test_confirm_with_an_invalid_token_fails(api_client):
         {"token": "bogus.token", "new_password": "whatever123"},
     )
     assert response.status_code == 400
+
+
+@pytest.mark.django_db
+def test_confirm_with_missing_new_password_fails_and_does_not_change_password(api_client):
+    user = User.objects.create_user(email="nopassword@flux.app", password="oldpassword123")
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    response = api_client.post(
+        "/api/auth/password-reset/confirm/",
+        {"token": f"{uid}.{token}"},
+    )
+    assert response.status_code == 400
+    user.refresh_from_db()
+    assert user.check_password("oldpassword123")
+    assert user.has_usable_password()
+
+
+@pytest.mark.django_db
+def test_confirm_with_too_short_new_password_fails_and_does_not_change_password(api_client):
+    user = User.objects.create_user(email="shortpassword@flux.app", password="oldpassword123")
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    response = api_client.post(
+        "/api/auth/password-reset/confirm/",
+        {"token": f"{uid}.{token}", "new_password": "short"},
+    )
+    assert response.status_code == 400
+    user.refresh_from_db()
+    assert user.check_password("oldpassword123")
+    assert not user.check_password("short")
