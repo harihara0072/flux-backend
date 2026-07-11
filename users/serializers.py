@@ -1,5 +1,7 @@
 # users/serializers.py
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 User = get_user_model()
@@ -25,7 +27,7 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class RegisterSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True, min_length=8)
+    password = serializers.CharField(write_only=True)
 
     class Meta:
         model = User
@@ -33,6 +35,18 @@ class RegisterSerializer(serializers.ModelSerializer):
             "email", "password", "first_name", "last_name",
             "date_of_birth", "primary_currency",
         ]
+
+    def validate_password(self, value):
+        transient_user = User(
+            email=self.initial_data.get("email", ""),
+            first_name=self.initial_data.get("first_name", ""),
+            last_name=self.initial_data.get("last_name", ""),
+        )
+        try:
+            validate_password(value, user=transient_user)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(list(exc.messages))
+        return value
 
     def create(self, validated_data):
         return User.objects.create_user(**validated_data)

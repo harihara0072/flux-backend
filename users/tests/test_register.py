@@ -26,6 +26,21 @@ def test_register_creates_user_and_returns_it(api_client):
 
 
 @pytest.mark.django_db
+def test_register_rejects_weak_common_password(api_client):
+    payload = {
+        "email": "weak@flux.app",
+        "password": "password1",
+        "first_name": "A",
+        "last_name": "B",
+        "date_of_birth": "1994-04-17",
+        "primary_currency": "USD",
+    }
+    response = api_client.post("/api/auth/register/", payload)
+    assert response.status_code == 400
+    assert not User.objects.filter(email="weak@flux.app").exists()
+
+
+@pytest.mark.django_db
 def test_register_rejects_duplicate_email(api_client):
     payload = {
         "email": "dup@flux.app",

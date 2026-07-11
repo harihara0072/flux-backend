@@ -76,3 +76,18 @@ def test_confirm_with_too_short_new_password_fails_and_does_not_change_password(
     user.refresh_from_db()
     assert user.check_password("oldpassword123")
     assert not user.check_password("short")
+
+
+@pytest.mark.django_db
+def test_confirm_with_weak_common_new_password_fails_and_does_not_change_password(api_client):
+    user = User.objects.create_user(email="weakpassword@flux.app", password="oldpassword123")
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    response = api_client.post(
+        "/api/auth/password-reset/confirm/",
+        {"token": f"{uid}.{token}", "new_password": "password"},
+    )
+    assert response.status_code == 400
+    user.refresh_from_db()
+    assert user.check_password("oldpassword123")
+    assert not user.check_password("password")

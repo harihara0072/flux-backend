@@ -1,7 +1,9 @@
 # users/views.py
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.mail import send_mail
 from django.middleware.csrf import get_token
 from django.utils.decorators import method_decorator
@@ -13,6 +15,7 @@ from google.oauth2 import id_token as google_id_token
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from .models import UserProfile
@@ -44,6 +47,8 @@ class RegisterView(APIView):
 
 class LoginView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login"
 
     def post(self, request):
         email = request.data.get("email")
@@ -78,6 +83,8 @@ class LogoutView(APIView):
 
 class GoogleAuthView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "google_auth"
 
     def post(self, request):
         id_token_str = request.data.get("id_token")
@@ -89,6 +96,9 @@ class GoogleAuthView(APIView):
             )
         except ValueError:
             return Response({"detail": "Invalid Google token"}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not idinfo.get("email_verified"):
+            return Response({"detail": "Email not verified"}, status=status.HTTP_400_BAD_REQUEST)
 
         email = idinfo["email"]
         user, created = User.objects.get_or_create(
@@ -104,6 +114,9 @@ class GoogleAuthView(APIView):
             if idinfo.get("picture"):
                 UserProfile.objects.filter(user=user).update(avatar_url=idinfo["picture"])
 
+        if not user.is_active:
+            return Response({"detail": "Account disabled"}, status=status.HTTP_403_FORBIDDEN)
+
         login(request, user)
         is_new_user = user.date_of_birth is None
         return Response(
@@ -114,6 +127,8 @@ class GoogleAuthView(APIView):
 
 class PasswordResetRequestView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "password_reset"
 
     def post(self, request):
         email = request.data.get("email")
@@ -151,10 +166,15 @@ class PasswordResetConfirmView(APIView):
         if not default_token_generator.check_token(user, token):
             return Response({"detail": "Invalid or expired token"}, status=status.HTTP_400_BAD_REQUEST)
 
-        if not new_password or len(new_password) < 8:
+        if not new_password:
             return Response(
                 {"detail": "Password must be at least 8 characters"}, status=status.HTTP_400_BAD_REQUEST
             )
+
+        try:
+            validate_password(new_password, user=user)
+        except DjangoValidationError as exc:
+            return Response({"detail": "; ".join(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
 
         user.set_password(new_password)
         user.save(update_fields=["password"])
