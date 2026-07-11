@@ -21,14 +21,14 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 urlpatterns = [
     path('admin/', admin.site.urls),
 
-    # Authentication Endpoints
-    path('api/v1/auth/', include('users.urls')),  # User Registration
-    path('api/v1/auth/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),  # Login
-    path('api/v1/auth/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),  # Token Refresh
+    # Session-cookie auth endpoints (web client)
+    path('api/auth/', include('users.urls')),
 
-    # Budgeting App URL will go here next
-    path('api/v1/budget/', include('budgeting.urls')),
+    # JWT bearer-token endpoints (reserved for a future mobile client)
+    path('api/auth/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/auth/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
 
+    path('api/budget/', include('budgeting.urls')),
 ]
 
 

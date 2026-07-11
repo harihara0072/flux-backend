@@ -23,9 +23,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-_ddym%r6zi0(3xgad+m_+^3#fc)2t!(rybhzpzbznc!s%b(30!'
-
-# SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = config('SECRET_KEY') # Loads value from .env
 
 # SECURITY WARNING: don't run with debug turned on in production!
@@ -73,9 +70,10 @@ MIDDLEWARE = [
 
 # Configure React's development server origin
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
 ]
+CORS_ALLOW_CREDENTIALS = True
 
 ROOT_URLCONF = 'flux_core.urls'
 
@@ -121,6 +119,8 @@ DATABASES = {
     }
 }
 
+AUTH_USER_MODEL = "users.User"
+
 # Password validation
 # https://docs.djangoproject.com/en/4.2/ref/settings/#auth-password-validators
 
@@ -141,15 +141,28 @@ AUTH_PASSWORD_VALIDATORS = [
 
 # --- Django REST Framework Settings ---
 REST_FRAMEWORK = {
-    # Default to JWT authentication across the board
-    'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "users.authentication.CookieSessionAuthentication",
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
     # Default: require authentication for every API view
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
     ),
+    "DEFAULT_THROTTLE_CLASSES": ("rest_framework.throttling.ScopedRateThrottle",),
+    "DEFAULT_THROTTLE_RATES": {
+        "login": "10/min",
+        "password_reset": "5/min",
+        "google_auth": "10/min",
+        "register": "10/min",
+    },
 }
+
+SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+GOOGLE_OAUTH_CLIENT_ID = config("GOOGLE_OAUTH_CLIENT_ID", default="")
 
 # --- Simple JWT Settings ---
 SIMPLE_JWT = {
