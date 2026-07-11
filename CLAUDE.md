@@ -62,12 +62,6 @@ directly from the frontend — keep it server-side even though Open-Meteo
 doesn't require a secret key, so the caching and fallback logic live in one
 place.
 
-## Known cleanup
-
-`flux_core/settings.py` has a leftover hardcoded `SECRET_KEY` default above
-the real `config('SECRET_KEY')` line — dead code that shouldn't linger
-(remove the hardcoded fallback entirely).
-
 ## Build order
 
 Frontend is building against MSW-mocked responses shaped like this app's

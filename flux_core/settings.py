@@ -23,9 +23,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-_ddym%r6zi0(3xgad+m_+^3#fc)2t!(rybhzpzbznc!s%b(30!'
-
-# SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = config('SECRET_KEY') # Loads value from .env
 
 # SECURITY WARNING: don't run with debug turned on in production!
@@ -157,6 +154,7 @@ REST_FRAMEWORK = {
         "login": "10/min",
         "password_reset": "5/min",
         "google_auth": "10/min",
+        "register": "10/min",
     },
 }
 

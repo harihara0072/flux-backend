@@ -18,7 +18,12 @@ import pytest
 from django.core.cache import cache
 from rest_framework.throttling import ScopedRateThrottle
 
-TEST_RATES = {"login": "2/min", "password_reset": "2/min", "google_auth": "2/min"}
+TEST_RATES = {
+    "login": "2/min",
+    "password_reset": "2/min",
+    "google_auth": "2/min",
+    "register": "2/min",
+}
 
 
 @pytest.fixture
@@ -56,4 +61,21 @@ def test_google_auth_is_rate_limited(api_client, throttled):
         response = api_client.post("/api/auth/google/", payload)
         assert response.status_code == 400
     response = api_client.post("/api/auth/google/", payload)
+    assert response.status_code == 429
+
+
+@pytest.mark.django_db
+def test_register_is_rate_limited(api_client, throttled):
+    payload = {
+        "email": "weak@flux.app",
+        "password": "password1",
+        "first_name": "A",
+        "last_name": "B",
+        "date_of_birth": "1994-04-17",
+        "primary_currency": "USD",
+    }
+    for _ in range(2):
+        response = api_client.post("/api/auth/register/", payload)
+        assert response.status_code == 400
+    response = api_client.post("/api/auth/register/", payload)
     assert response.status_code == 429
