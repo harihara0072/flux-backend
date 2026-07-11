@@ -14,7 +14,8 @@ dependencies = [
     "psycopg2-binary (>=2.9.11,<3.0.0)",
     "django-cors-headers (>=4.0,<4.1)",
     "python-decouple (>=3.8,<3.9)",
-    "google-auth (>=2.55.2,<3.0.0)"
+    "google-auth (>=2.55.2,<3.0.0)",
+    "requests (>=2.34.2,<3.0.0)"
 ]
 
 

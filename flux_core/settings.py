@@ -156,6 +156,7 @@ REST_FRAMEWORK = {
 
 SESSION_COOKIE_SAMESITE = "Lax"
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+GOOGLE_OAUTH_CLIENT_ID = config("GOOGLE_OAUTH_CLIENT_ID", default="")
 
 # --- Simple JWT Settings ---
 SIMPLE_JWT = {
