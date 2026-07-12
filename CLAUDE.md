@@ -102,6 +102,12 @@ _Keep this section current as milestones land._
   (`ScopedRateThrottle`); registration and password-reset-confirm now run the project's
   configured `AUTH_PASSWORD_VALIDATORS` (previously configured but never invoked);
   `SESSION_COOKIE_SECURE`/`CSRF_COOKIE_SECURE` are now `not DEBUG`.
+- Fixed a backend CSRF bug: `CSRF_TRUSTED_ORIGINS` was unset, so Django rejected every
+  authenticated POST/PATCH from the frontend dev origin (`http://localhost:5173`, a
+  different port than the backend) with `403 CSRF Failed: Origin checking failed` — this
+  fires on the Origin-header check, before the CSRF token itself is even compared, so it
+  happened regardless of whether the frontend attached a valid `X-CSRFToken`. Now set to
+  mirror `CORS_ALLOWED_ORIGINS`.
 - Known follow-ups (not yet done): the `rest_framework_simplejwt.token_blacklist` app is
   not installed, so `BLACKLIST_AFTER_ROTATION=True` currently no-ops — a stolen JWT
   refresh token is not revoked on password reset (low current impact, since this
