@@ -75,6 +75,13 @@ CORS_ALLOWED_ORIGINS = [
 ]
 CORS_ALLOW_CREDENTIALS = True
 
+# The frontend dev server runs on a different port, so it's a different
+# origin per browser same-origin rules. Django's CSRF middleware rejects
+# state-changing requests whose Origin header isn't the request's own host
+# unless it's listed here — this check runs before the CSRF token itself is
+# even compared, so it must mirror CORS_ALLOWED_ORIGINS.
+CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
+
 ROOT_URLCONF = 'flux_core.urls'
 
 TEMPLATES = [
